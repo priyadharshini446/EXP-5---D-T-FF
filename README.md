@@ -1,4 +1,4 @@
-# EXP-5-DFF-TFF
+<img width="1600" height="900" alt="ex5" src="https://github.com/user-attachments/assets/69f0a720-05f7-4c8e-a46d-08a703e0c510" /># EXP-5-DFF-TFF
 # Design and Verification of D Flip-Flop and T Flip-Flop
 ## Aim
 To design and verify a D Flip-Flop and a T Flip-Flop using Verilog HDL, and to observe their behaviour using a testbench and VCD waveform.
@@ -15,39 +15,57 @@ Q(next) = T ⊕ Q   (Q(next) = Q if T = 0, Q(next) = Q' if T = 1)
 <img width="625" height="50" alt="image" src="https://github.com/user-attachments/assets/65034a51-5642-46ac-940a-f7ee975cea9c" />
 
 ## Design / RTL Program
-/ gedit shift_reg.v
- 
-module shift_reg (
-    input  wire       clk,   // clock
-    input  wire       rst,   // asynchronous active-high reset
-    input  wire       sin,   // serial input
-    output wire       sout,  // serial output (MSB, about to shift out)
-    output reg  [3:0] Q      // parallel output
+```
+module dff (
+    input  wire clk,   // clock
+    input  wire rst,   // asynchronous active-high reset
+    input  wire D,     // data input
+    output reg  Q      // output
 );
     always @(posedge clk or posedge rst) begin
         if (rst)
-            Q <= 4'b0000;
+            Q <= 1'b0;
         else
-            Q <= {Q[2:0], sin};   // shift left, sin enters at LSB
+            Q <= D;
     end
- 
-    assign sout = Q[3];
 endmodule
+ 
+module tff (
+    input  wire clk,   // clock
+    input  wire rst,   // asynchronous active-high reset
+    input  wire T,     // toggle input
+    output reg  Q      // output
+);
+    always @(posedge clk or posedge rst) begin
+        if (rst)
+            Q <= 1'b0;
+        else if (T)
+            Q <= ~Q;
+        else
+            Q <= Q;
+    end
+endmodule
+```
+   
 ## Testbench Program
-// gedit tb6.v
+```module tb5;
+    reg  clk, rst, D, T;
+    wire Qd, Qt;
  
-module tb6;
-    reg  clk, rst, sin;
-    wire sout;
-    wire [3:0] Q;
- 
-    // Instantiate the shift register
-    shift_reg uut (
+    // Instantiate the D Flip-Flop
+    dff dff_uut (
         .clk(clk),
         .rst(rst),
-        .sin(sin),
-        .sout(sout),
-        .Q(Q)
+        .D(D),
+        .Q(Qd)
+    );
+ 
+    // Instantiate the T Flip-Flop
+    tff tff_uut (
+        .clk(clk),
+        .rst(rst),
+        .T(T),
+        .Q(Qt)
     );
  
     // ---- Clock generation: 10 time-unit period ----
@@ -56,34 +74,32 @@ module tb6;
  
     initial begin
         // ---- VCD dump setup ----
-        $dumpfile("shift_reg.vcd");   // name of the VCD file to be generated
-        $dumpvars(0, tb6);              // dump all signals in this testbench hierarchy
+        $dumpfile("dff_tff.vcd");   // name of the VCD file to be generated
+        $dumpvars(0, tb5);            // dump all signals in this testbench hierarchy
  
-        $monitor("Time=%0t rst=%b clk=%b sin=%b | Q=%b sout=%b",
-                  $time, rst, clk, sin, Q, sout);
+        $monitor("Time=%0t rst=%b clk=%b | D=%b Qd=%b | T=%b Qt=%b",
+                  $time, rst, clk, D, Qd, T, Qt);
  
         // ---- Apply asynchronous reset ----
-        rst = 1; sin = 0;
+        rst = 1; D = 0; T = 0;
         #7  rst = 0;
  
-        // ---- Serially shift in the bit pattern 1 0 1 1 ----
-        @(negedge clk); sin = 1;
-        @(negedge clk); sin = 0;
-        @(negedge clk); sin = 1;
-        @(negedge clk); sin = 1;
- 
-        // ---- Hold sin = 0 and observe the pattern shift out ----
-        @(negedge clk); sin = 0;
-        @(negedge clk);
-        @(negedge clk);
+        // ---- Apply test vectors on successive clock edges ----
+        @(negedge clk); D = 1; T = 1;
+        @(negedge clk); D = 0; T = 1;
+        @(negedge clk); D = 1; T = 0;
+        @(negedge clk); D = 0; T = 0;
+        @(negedge clk); D = 1; T = 1;
+        @(negedge clk); D = 1; T = 1;
  
         // ---- Apply reset again mid-simulation ----
         @(negedge clk); rst = 1;
-        @(negedge clk); rst = 0; sin = 1;
+        @(negedge clk); rst = 0; D = 1; T = 1;
  
         #20 $finish;
     end
 endmodule
+```
 
 
 ## Truth Table
@@ -144,9 +160,11 @@ Q(next) = T ⊕ Q   (T Flip-Flop)
 The design was compiled and simulated using Synopsys VCS, and the functionality was verified using DVE waveform analysis, matching the expected truth table.
 
 **## Output**
-<img width="1600" height="900" alt="WhatsApp Image 2026-11-29 at 2 29 07 PM" src="https://github.com/user-attachments/assets/81c082e0-e87b-46d3-a893-54cd4ae2194d" />
+<img width="1600" height="900" alt="ex5" src="https://github.com/user-attachments/assets/e404f5f8-5774-421a-90a4-293d2f52056a" />
+<img width="1600" height="900" alt="ex5" src="https://github.com/user-attachments/assets/7ce16c47-9350-48e5-b423-bb108e7ce1ca" />
 
-<img width="1600" height="900" alt="WhatsApp Image 2026-11-29 at 2 29 07 PM (1)" src="https://github.com/user-attachments/assets/8dcc0641-6c1b-4a37-a741-6cb8ac1f5f37" />
+
+
 
 ## Viva-Voce Questions
 
